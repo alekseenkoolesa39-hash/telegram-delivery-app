@@ -1,0 +1,1086 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LogiQuick - Доставка для маркетплейсов</title>
+    <link rel="stylesheet" href="styles/main.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Навигация -->
+        <nav class="navbar">
+            <div class="nav-brand">
+                <i class="fas fa-truck-fast"></i>
+                <span>LogiQuick</span>
+            </div>
+            <div class="nav-user" onclick="toggleProfile()">
+                <span id="userName">Гость</span>
+                <div class="user-avatar">
+                    <i class="fas fa-user"></i>
+                </div>
+            </div>
+        </nav>
+
+        <!-- Основной контент -->
+        <main class="main-content" id="mainContent">
+            <!-- Экран выбора роли (по умолчанию) -->
+            <div class="screen active" id="roleScreen">
+                <div class="welcome-card">
+                    <h1><i class="fas fa-boxes-packing"></i> LogiQuick</h1>
+                    <p class="subtitle">Умная логистика для маркетплейсов</p>
+
+                    <div class="role-selector">
+                        <div class="role-card" onclick="switchToScreen('customerScreen')">
+                            <div class="role-icon customer">
+                                <i class="fas fa-warehouse"></i>
+                            </div>
+                            <h3>Я клиент</h3>
+                            <p>Создать заявку на доставку</p>
+                            <div class="role-stats">
+                                <span><i class="fas fa-clock"></i> Быстро</span>
+                                <span><i class="fas fa-ruble-sign"></i> Выгодно</span>
+                            </div>
+                        </div>
+
+                        <div class="role-card" onclick="switchToScreen('driverScreen')">
+                            <div class="role-icon driver">
+                                <i class="fas fa-truck"></i>
+                            </div>
+                            <h3>Я водитель</h3>
+                            <p>Найти груз для перевозки</p>
+                            <div class="role-stats">
+                                <span><i class="fas fa-map-marker-alt"></i> Заказы рядом</span>
+                                <span><i class="fas fa-star"></i> Рейтинг</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="stats-bar">
+                        <div class="stat">
+                            <span class="stat-value">1,247</span>
+                            <span class="stat-label">доставок</span>
+                        </div>
+                        <div class="stat-divider"></div>
+                        <div class="stat">
+                            <span class="stat-value">4.8</span>
+                            <span class="stat-label">рейтинг</span>
+                        </div>
+                        <div class="stat-divider"></div>
+                        <div class="stat">
+                            <span class="stat-value">89%</span>
+                            <span class="stat-label">в срок</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Экран клиента -->
+            <div class="screen" id="customerScreen">
+                <div class="screen-header">
+                    <button class="btn-back" onclick="switchToScreen('roleScreen')">
+                        <i class="fas fa-arrow-left"></i>
+                    </button>
+                    <h2>Новая заявка</h2>
+                    <div class="screen-progress">
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="customerProgress"></div>
+                        </div>
+                        <span id="currentStep">1/5</span>
+                    </div>
+                </div>
+
+                <div class="form-container" id="customerForm">
+                    <!-- Шаг 1: Локация -->
+                    <div class="form-step active" id="step1">
+                        <div class="step-header">
+                            <div class="step-number">1</div>
+                            <h3><i class="fas fa-map-marker-alt"></i> Локация груза</h3>
+                        </div>
+
+                        <div class="input-group">
+                            <label>Адрес погрузки</label>
+                            <div class="input-with-icon">
+                                <i class="fas fa-search"></i>
+                                <input type="text" id="loadAddress" placeholder="Введите адрес или выберите на карте" class="input-field">
+                            </div>
+                        </div>
+
+                        <div id="mapContainer" class="map-container">
+                            <div class="map-placeholder">
+                                <i class="fas fa-map"></i>
+                                <p>Интерактивная карта</p>
+                                <small>Выберите точку погрузки</small>
+                            </div>
+                        </div>
+
+                        <div class="form-actions">
+                            <button class="btn-primary" onclick="customerNextStep()">Продолжить <i class="fas fa-arrow-right"></i></button>
+                        </div>
+                    </div>
+
+                    <!-- Шаг 2: Характеристики груза -->
+                    <div class="form-step" id="step2">
+                        <div class="step-header">
+                            <div class="step-number">2</div>
+                            <h3><i class="fas fa-box"></i> Характеристики груза</h3>
+                        </div>
+
+                        <div class="input-group">
+                            <label>Количество мест</label>
+                            <div class="counter">
+                                <button class="counter-btn" onclick="changePlaceCount(-1)">-</button>
+                                <span id="placeCount">1</span>
+                                <button class="counter-btn" onclick="changePlaceCount(1)">+</button>
+                            </div>
+                        </div>
+
+                        <div class="input-group">
+                            <label>Тип груза</label>
+                            <div class="radio-group">
+                                <label class="radio-label" onclick="selectCargoType('box')">
+                                    <div class="radio-icon">
+                                        <i class="fas fa-cube"></i>
+                                    </div>
+                                    <div class="radio-content">
+                                        <strong>Коробка</strong>
+                                        <small>60×40×40 см, до 20 кг</small>
+                                    </div>
+                                    <input type="radio" name="cargoType" value="box" checked>
+                                </label>
+
+                                <label class="radio-label" onclick="selectCargoType('pallet')">
+                                    <div class="radio-icon">
+                                        <i class="fas fa-pallet"></i>
+                                    </div>
+                                    <div class="radio-content">
+                                        <strong>Паллет</strong>
+                                        <small>120×80×180 см, до 300 кг</small>
+                                    </div>
+                                    <input type="radio" name="cargoType" value="pallet">
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="input-group">
+                            <label>Вес одного места (кг)</label>
+                            <div class="weight-input">
+                                <input type="number" id="weightPerItem" value="10" min="1" max="300" class="input-field">
+                                <span class="input-suffix">кг</span>
+                            </div>
+                        </div>
+
+                        <div class="summary-card">
+                            <h4>Сводка по грузу</h4>
+                            <div class="summary-row">
+                                <span>Общий вес:</span>
+                                <span id="totalWeight">10 кг</span>
+                            </div>
+                            <div class="summary-row">
+                                <span>Занимаемый объем:</span>
+                                <span id="totalVolume">0.1 м³</span>
+                            </div>
+                        </div>
+
+                        <div class="form-actions">
+                            <button class="btn-secondary" onclick="customerPrevStep()">
+                                <i class="fas fa-arrow-left"></i> Назад
+                            </button>
+                            <button class="btn-primary" onclick="customerNextStep()">
+                                Далее <i class="fas fa-arrow-right"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Шаг 3: Время и дата -->
+                    <div class="form-step" id="step3">
+                        <div class="step-header">
+                            <div class="step-number">3</div>
+                            <h3><i class="fas fa-calendar-alt"></i> Время и дата</h3>
+                        </div>
+
+                        <div class="time-card">
+                            <div class="time-section">
+                                <h4><i class="fas fa-arrow-down"></i> Погрузка</h4>
+                                <div class="input-group">
+                                    <label>Дата</label>
+                                    <input type="date" id="loadDate" class="input-field">
+                                </div>
+                                <div class="input-group">
+                                    <label>Временное окно</label>
+                                    <div class="time-range">
+                                        <select id="loadTimeFrom" class="select-field">
+                                            <option>08:00</option>
+                                            <option>09:00</option>
+                                            <option>10:00</option>
+                                            <option>11:00</option>
+                                            <option>12:00</option>
+                                            <option>13:00</option>
+                                            <option>14:00</option>
+                                            <option>15:00</option>
+                                            <option>16:00</option>
+                                            <option>17:00</option>
+                                            <option>18:00</option>
+                                        </select>
+                                        <span class="time-separator">—</span>
+                                        <select id="loadTimeTo" class="select-field">
+                                            <option>10:00</option>
+                                            <option>11:00</option>
+                                            <option>12:00</option>
+                                            <option>13:00</option>
+                                            <option>14:00</option>
+                                            <option>15:00</option>
+                                            <option>16:00</option>
+                                            <option>17:00</option>
+                                            <option>18:00</option>
+                                            <option>19:00</option>
+                                            <option>20:00</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="time-section">
+                                <h4><i class="fas fa-arrow-up"></i> Выгрузка</h4>
+                                <div class="input-group">
+                                    <label>Дата</label>
+                                    <input type="date" id="unloadDate" class="input-field">
+                                </div>
+                                <div class="input-group">
+                                    <label>Временное окно</label>
+                                    <div class="time-range">
+                                        <select id="unloadTimeFrom" class="select-field">
+                                            <option>08:00</option>
+                                            <option>09:00</option>
+                                            <!-- аналогичные опции -->
+                                        </select>
+                                        <span class="time-separator">—</span>
+                                        <select id="unloadTimeTo" class="select-field">
+                                            <option>10:00</option>
+                                            <option>11:00</option>
+                                            <!-- аналогичные опции -->
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-actions">
+                            <button class="btn-secondary" onclick="customerPrevStep()">
+                                <i class="fas fa-arrow-left"></i> Назад
+                            </button>
+                            <button class="btn-primary" onclick="customerNextStep()">
+                                Далее <i class="fas fa-arrow-right"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Шаг 4: Направление -->
+                    <div class="form-step" id="step4">
+                        <div class="step-header">
+                            <div class="step-number">4</div>
+                            <h3><i class="fas fa-route"></i> Направление</h3>
+                        </div>
+
+                        <div class="input-group">
+                            <label>Маркетплейс</label>
+                            <div class="marketplace-selector">
+                                <div class="mp-option active" onclick="selectMarketplace('wb')">
+                                    <div class="mp-icon wb">WB</div>
+                                    <span>Wildberries</span>
+                                </div>
+                                <div class="mp-option" onclick="selectMarketplace('ozon')">
+                                    <div class="mp-icon ozon">OZ</div>
+                                    <span>OZON</span>
+                                </div>
+                                <div class="mp-option" onclick="selectMarketplace('yandex')">
+                                    <div class="mp-icon yandex">ЯМ</div>
+                                    <span>Яндекс Маркет</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="input-group">
+                            <label>Склад назначения</label>
+                            <select id="warehouseSelect" class="select-field">
+                                <option value="">Выберите склад</option>
+                                <option value="koledino">Коледино (Москва)</option>
+                                <option value="podolsk">Подольск (Московская обл.)</option>
+                                <option value="aleksin">Алексин (Тульская обл.)</option>
+                                <option value="ekb">Екатеринбург</option>
+                                <option value="kazan">Казань</option>
+                                <option value="spb">Санкт-Петербург</option>
+                            </select>
+                        </div>
+
+                        <div class="input-group">
+                            <label>Контакт ответственного</label>
+                            <div class="contact-input">
+                                <select class="select-field" style="width: 120px;">
+                                    <option>Телефон</option>
+                                    <option>Telegram</option>
+                                </select>
+                                <input type="text" id="contactValue" placeholder="Введите контакт" class="input-field">
+                            </div>
+                        </div>
+
+                        <div class="distance-info">
+                            <div class="distance-item">
+                                <i class="fas fa-route"></i>
+                                <div>
+                                    <strong>Расстояние</strong>
+                                    <p>~ 45 км</p>
+                                </div>
+                            </div>
+                            <div class="distance-item">
+                                <i class="fas fa-clock"></i>
+                                <div>
+                                    <strong>Примерное время</strong>
+                                    <p>1 час 20 минут</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-actions">
+                            <button class="btn-secondary" onclick="customerPrevStep()">
+                                <i class="fas fa-arrow-left"></i> Назад
+                            </button>
+                            <button class="btn-primary" onclick="customerNextStep()">
+                                Далее <i class="fas fa-arrow-right"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Шаг 5: Оплата и завершение -->
+                    <div class="form-step" id="step5">
+                        <div class="step-header">
+                            <div class="step-number">5</div>
+                            <h3><i class="fas fa-file-invoice-dollar"></i> Оплата и услуги</h3>
+                        </div>
+
+                        <div class="input-group">
+                            <label>Форма оплаты</label>
+                            <div class="payment-selector">
+                                <div class="payment-option" onclick="selectPayment('cash')">
+                                    <i class="fas fa-money-bill-wave"></i>
+                                    <span>Наличные</span>
+                                </div>
+                                <div class="payment-option active" onclick="selectPayment('card')">
+                                    <i class="fas fa-credit-card"></i>
+                                    <span>Безналичные</span>
+                                </div>
+                                <div class="payment-option" onclick="selectPayment('nds')">
+                                    <i class="fas fa-file-invoice"></i>
+                                    <span>С НДС</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="input-group">
+                            <label>Дополнительные услуги</label>
+                            <div class="services-grid">
+                                <div class="service-option">
+                                    <input type="checkbox" id="insurance" class="service-checkbox">
+                                    <label for="insurance">
+                                        <i class="fas fa-shield-alt"></i>
+                                        <span>Страхование груза</span>
+                                        <small>+ 500 ₽</small>
+                                    </label>
+                                </div>
+                                <div class="service-option">
+                                    <input type="checkbox" id="express" class="service-checkbox">
+                                    <label for="express">
+                                        <i class="fas fa-bolt"></i>
+                                        <span>Экспресс-доставка</span>
+                                        <small>+ 1 200 ₽</small>
+                                    </label>
+                                </div>
+                                <div class="service-option">
+                                    <input type="checkbox" id="loadingHelp" class="service-checkbox">
+                                    <label for="loadingHelp">
+                                        <i class="fas fa-hands-helping"></i>
+                                        <span>Помощь в погрузке</span>
+                                        <small>+ 800 ₽</small>
+                                    </label>
+                                </div>
+                                <div class="service-option">
+                                    <input type="checkbox" id="waiting" class="service-checkbox">
+                                    <label for="waiting">
+                                        <i class="fas fa-clock"></i>
+                                        <span>Ожидание на складе</span>
+                                        <small>+ 300 ₽/час</small>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="final-summary">
+                            <h4>Итоговая стоимость</h4>
+                            <div class="summary-details">
+                                <div class="summary-row">
+                                    <span>Доставка</span>
+                                    <span>2 500 ₽</span>
+                                </div>
+                                <div class="summary-row">
+                                    <span>Доп. услуги</span>
+                                    <span id="servicesTotal">0 ₽</span>
+                                </div>
+                                <div class="summary-row total">
+                                    <span>Итого к оплате</span>
+                                    <span class="total-price">2 500 ₽</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-actions">
+                            <button class="btn-secondary" onclick="customerPrevStep()">
+                                <i class="fas fa-arrow-left"></i> Назад
+                            </button>
+                            <button class="btn-primary btn-confirm" onclick="submitCustomerOrder()">
+                                <i class="fas fa-check-circle"></i> Создать заявку
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Экран водителя -->
+            <div class="screen" id="driverScreen">
+                <div class="screen-header">
+                    <button class="btn-back" onclick="switchToScreen('roleScreen')">
+                        <i class="fas fa-arrow-left"></i>
+                    </button>
+                    <h2>Панель водителя</h2>
+                    <div class="driver-status-badge">
+                        <div class="status-dot online"></div>
+                        <span>Онлайн</span>
+                    </div>
+                </div>
+
+                <div class="driver-main">
+                    <!-- Карточка статуса -->
+                    <div class="status-card">
+                        <div class="status-header">
+                            <h3>Текущий статус</h3>
+                            <div class="status-display free">
+                                <i class="fas fa-check-circle"></i>
+                                <span>Свободен</span>
+                            </div>
+                        </div>
+
+                        <div class="status-controls">
+                            <button class="status-btn active" onclick="setDriverStatus('free')">
+                                <div class="status-icon">
+                                    <i class="fas fa-check-circle"></i>
+                                </div>
+                                <span>Свободен</span>
+                                <small>Гео видно всем</small>
+                            </button>
+
+                            <button class="status-btn" onclick="setDriverStatus('busy')">
+                                <div class="status-icon">
+                                    <i class="fas fa-box"></i>
+                                </div>
+                                <span>Занят</span>
+                                <small>Только для клиента</small>
+                            </button>
+
+                            <button class="status-btn" onclick="setDriverStatus('additional')">
+                                <div class="status-icon">
+                                    <i class="fas fa-plus-circle"></i>
+                                </div>
+                                <span>Догруз</span>
+                                <small>Ищу попутный груз</small>
+                            </button>
+                        </div>
+
+                        <!-- Детали статуса (динамически меняются) -->
+                        <div class="status-details" id="statusDetails">
+                            <div class="capacity-info">
+                                <div class="capacity-item">
+                                    <i class="fas fa-weight-hanging"></i>
+                                    <div>
+                                        <strong>Доступно веса</strong>
+                                        <p>3,500 кг</p>
+                                    </div>
+                                </div>
+                                <div class="capacity-item">
+                                    <i class="fas fa-pallet"></i>
+                                    <div>
+                                        <strong>Свободных палет</strong>
+                                        <p>12 мест</p>
+                                    </div>
+                                </div>
+                                <div class="capacity-item">
+                                    <i class="fas fa-cube"></i>
+                                    <div>
+                                        <strong>Свободных коробок</strong>
+                                        <p>48 мест</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Раздел доступных заказов -->
+                    <div class="orders-section">
+                        <div class="section-header">
+                            <h3>Доступные заказы</h3>
+                            <div class="filter-controls">
+                                <button class="filter-btn active" onclick="applyFilter('все')">Все</button>
+                                <button class="filter-btn" onclick="applyFilter('рядом')">Рядом</button>
+                                <button class="filter-btn" onclick="applyFilter('выгодные')">Выгодные</button>
+                            </div>
+                        </div>
+
+                        <div class="orders-list" id="ordersList">
+                            <!-- Заказы будут добавляться через JavaScript -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Экран профиля -->
+            <div class="screen" id="profileScreen">
+                <div class="screen-header">
+                    <button class="btn-back" onclick="switchToScreen('roleScreen')">
+                        <i class="fas fa-arrow-left"></i>
+                    </button>
+                    <h2>Мой профиль</h2>
+                </div>
+
+                <div class="profile-container">
+                    <!-- Профиль будет загружаться динамически -->
+                </div>
+            </div>
+        </main>
+
+        <!-- Нижняя навигация -->
+        <nav class="bottom-nav">
+            <button class="nav-btn active" onclick="switchToScreen('roleScreen')">
+                <i class="fas fa-home"></i>
+                <span>Главная</span>
+            </button>
+            <button class="nav-btn" onclick="switchToScreen('customerScreen')">
+                <i class="fas fa-plus-circle"></i>
+                <span>Заявка</span>
+            </button>
+            <button class="nav-btn" onclick="switchToScreen('driverScreen')">
+                <i class="fas fa-truck"></i>
+                <span>Заказы</span>
+            </button>
+            <button class="nav-btn" onclick="switchToScreen('profileScreen')">
+                <i class="fas fa-user"></i>
+                <span>Профиль</span>
+            </button>
+        </nav>
+    </div>
+
+    <!-- Минимальный рабочий JavaScript прямо в HTML -->
+    <script>
+        // Глобальные переменные
+        let currentScreen = 'roleScreen';
+        let customerCurrentStep = 1;
+        const totalSteps = 5;
+        let driverStatus = 'free';
+
+        // 1. Функции переключения экранов
+        function switchToScreen(screenId) {
+            // Скрыть все экраны
+            document.querySelectorAll('.screen').forEach(screen => {
+                screen.classList.remove('active');
+            });
+
+            // Показать выбранный экран
+            const targetScreen = document.getElementById(screenId);
+            if (targetScreen) {
+                targetScreen.classList.add('active');
+                currentScreen = screenId;
+
+                // Обновить нижнюю навигацию
+                updateBottomNav(screenId);
+
+                // Обновить прогресс для клиента
+                if (screenId === 'customerScreen') {
+                    updateCustomerProgress();
+                }
+
+                // Загрузить заказы для водителя
+                if (screenId === 'driverScreen') {
+                    loadDriverOrders();
+                }
+            }
+        }
+
+        function updateBottomNav(screenId) {
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+
+            // Маппинг экранов на кнопки
+            const screenMap = {
+                'roleScreen': 0,
+                'customerScreen': 1,
+                'driverScreen': 2,
+                'profileScreen': 3
+            };
+
+            const index = screenMap[screenId];
+            if (index !== undefined) {
+                const buttons = document.querySelectorAll('.nav-btn');
+                if (buttons[index]) {
+                    buttons[index].classList.add('active');
+                }
+            }
+        }
+
+        function toggleProfile() {
+            if (currentScreen === 'profileScreen') {
+                switchToScreen('roleScreen');
+            } else {
+                switchToScreen('profileScreen');
+            }
+        }
+
+        // 2. Функции для клиента
+        function customerNextStep() {
+            if (customerCurrentStep < totalSteps) {
+                customerCurrentStep++;
+                showCustomerStep(customerCurrentStep);
+                updateCustomerProgress();
+            }
+        }
+
+        function customerPrevStep() {
+            if (customerCurrentStep > 1) {
+                customerCurrentStep--;
+                showCustomerStep(customerCurrentStep);
+                updateCustomerProgress();
+            }
+        }
+
+        function showCustomerStep(stepNumber) {
+            // Скрыть все шаги
+            document.querySelectorAll('.form-step').forEach(step => {
+                step.classList.remove('active');
+            });
+
+            // Показать нужный шаг
+            const stepElement = document.getElementById(`step${stepNumber}`);
+            if (stepElement) {
+                stepElement.classList.add('active');
+            }
+        }
+
+        function updateCustomerProgress() {
+            const progressFill = document.getElementById('customerProgress');
+            const currentStepElement = document.getElementById('currentStep');
+
+            if (progressFill) {
+                const progress = (customerCurrentStep / totalSteps) * 100;
+                progressFill.style.width = `${progress}%`;
+            }
+
+            if (currentStepElement) {
+                currentStepElement.textContent = `${customerCurrentStep}/${totalSteps}`;
+            }
+        }
+
+        function changePlaceCount(delta) {
+            const countElement = document.getElementById('placeCount');
+            if (!countElement) return;
+
+            let count = parseInt(countElement.textContent) || 1;
+            count += delta;
+
+            if (count < 1) count = 1;
+            if (count > 999) count = 999;
+
+            countElement.textContent = count;
+            updateCargoSummary();
+        }
+
+        function selectCargoType(type) {
+            const labels = document.querySelectorAll('.radio-label');
+            labels.forEach(label => {
+                label.classList.remove('active');
+                if (label.querySelector(`input[value="${type}"]`)) {
+                    label.classList.add('active');
+                }
+            });
+
+            document.querySelector(`input[value="${type}"]`).checked = true;
+            updateCargoSummary();
+        }
+
+        function updateCargoSummary() {
+            const count = parseInt(document.getElementById('placeCount').textContent) || 1;
+            const weightPerItem = parseInt(document.getElementById('weightPerItem')?.value) || 10;
+            const cargoType = document.querySelector('input[name="cargoType"]:checked')?.value || 'box';
+
+            const totalWeight = count * weightPerItem;
+            const totalVolume = cargoType === 'box' ? count * 0.096 : count * 1.728;
+
+            const totalWeightElement = document.getElementById('totalWeight');
+            const totalVolumeElement = document.getElementById('totalVolume');
+
+            if (totalWeightElement) {
+                totalWeightElement.textContent = formatNumber(totalWeight) + ' кг';
+            }
+
+            if (totalVolumeElement) {
+                totalVolumeElement.textContent = totalVolume.toFixed(1) + ' м³';
+            }
+        }
+
+        function selectMarketplace(mp) {
+            const options = document.querySelectorAll('.mp-option');
+            options.forEach(option => {
+                option.classList.remove('active');
+                if (option.getAttribute('onclick').includes(mp)) {
+                    option.classList.add('active');
+                }
+            });
+
+            // Обновить список складов
+            updateWarehouses(mp);
+        }
+
+        function updateWarehouses(marketplace) {
+            const select = document.getElementById('warehouseSelect');
+            if (!select) return;
+
+            let warehouses = [];
+
+            switch (marketplace) {
+                case 'wb':
+                    warehouses = [
+                        { value: 'koledino', label: 'Коледино (Москва)' },
+                        { value: 'ekb', label: 'Екатеринбург' },
+                        { value: 'kazan', label: 'Казань' },
+                        { value: 'spb', label: 'Санкт-Петербург' }
+                    ];
+                    break;
+                case 'ozon':
+                    warehouses = [
+                        { value: 'podolsk', label: 'Подольск (Московская обл.)' },
+                        { value: 'aleksin', label: 'Алексин (Тульская обл.)' },
+                        { value: 'rostov', label: 'Ростов-на-Дону' }
+                    ];
+                    break;
+                case 'yandex':
+                    warehouses = [
+                        { value: 'moscow', label: 'Москва (Логистический парк)' },
+                        { value: 'spb_ym', label: 'Санкт-Петербург (Яндекс)' }
+                    ];
+                    break;
+            }
+
+            // Обновление списка
+            select.innerHTML = '<option value="">Выберите склад</option>';
+            warehouses.forEach(wh => {
+                const option = document.createElement('option');
+                option.value = wh.value;
+                option.textContent = wh.label;
+                select.appendChild(option);
+            });
+        }
+
+        function selectPayment(type) {
+            const options = document.querySelectorAll('.payment-option');
+            options.forEach(option => {
+                option.classList.remove('active');
+                if (option.getAttribute('onclick').includes(type)) {
+                    option.classList.add('active');
+                }
+            });
+        }
+
+        function submitCustomerOrder() {
+            alert('Заявка успешно создана! В реальном приложении здесь будет отправка на сервер.');
+            switchToScreen('roleScreen');
+            resetCustomerForm();
+        }
+
+        function resetCustomerForm() {
+            customerCurrentStep = 1;
+            showCustomerStep(1);
+            updateCustomerProgress();
+
+            // Сбросить значения
+            document.getElementById('placeCount').textContent = '1';
+            document.getElementById('weightPerItem').value = '10';
+            document.getElementById('loadAddress').value = '';
+            document.getElementById('contactValue').value = '';
+
+            // Сбросить радио кнопки
+            selectCargoType('box');
+            selectMarketplace('wb');
+            selectPayment('card');
+
+            // Сбросить чекбоксы
+            document.querySelectorAll('.service-checkbox').forEach(cb => {
+                cb.checked = false;
+            });
+
+            // Обновить даты
+            setDefaultDates();
+        }
+
+        function setDefaultDates() {
+            const today = new Date();
+            const tomorrow = new Date(today);
+            tomorrow.setDate(tomorrow.getDate() + 1);
+
+            const formatDate = (date) => {
+                return date.toISOString().split('T')[0];
+            };
+
+            const loadDateInput = document.getElementById('loadDate');
+            const unloadDateInput = document.getElementById('unloadDate');
+
+            if (loadDateInput) {
+                loadDateInput.value = formatDate(today);
+                loadDateInput.min = formatDate(today);
+            }
+
+            if (unloadDateInput) {
+                unloadDateInput.value = formatDate(tomorrow);
+                unloadDateInput.min = formatDate(today);
+            }
+        }
+
+        // 3. Функции для водителя
+        function setDriverStatus(status) {
+            driverStatus = status;
+            updateDriverStatusUI();
+
+            // Показать сообщение
+            const messages = {
+                'free': 'Вы теперь свободны и видимы всем клиентам',
+                'busy': 'Вы заняты. Геолокация видна только вашему клиенту',
+                'additional': 'Режим догруза активирован'
+            };
+
+            if (messages[status]) {
+                showNotification(messages[status]);
+            }
+        }
+
+        function updateDriverStatusUI() {
+            // Обновить активную кнопку
+            const statusButtons = document.querySelectorAll('.status-btn');
+            statusButtons.forEach(button => {
+                button.classList.remove('active');
+                if (button.getAttribute('onclick').includes(driverStatus)) {
+                    button.classList.add('active');
+                }
+            });
+
+            // Обновить отображение статуса
+            const statusDisplay = document.querySelector('.status-display');
+            if (statusDisplay) {
+                statusDisplay.className = `status-display ${driverStatus}`;
+
+                const icons = {
+                    'free': 'check-circle',
+                    'busy': 'box',
+                    'additional': 'plus-circle'
+                };
+
+                const texts = {
+                    'free': 'Свободен',
+                    'busy': 'Занят',
+                    'additional': 'Догруз'
+                };
+
+                statusDisplay.innerHTML = `
+                    <i class="fas fa-${icons[driverStatus]}"></i>
+                    <span>${texts[driverStatus]}</span>
+                `;
+            }
+        }
+
+        function loadDriverOrders() {
+            const ordersList = document.getElementById('ordersList');
+            if (!ordersList) return;
+
+            // Моковые заказы
+            const orders = [
+                {
+                    id: 1,
+                    marketplace: 'wb',
+                    price: 3200,
+                    from: 'Москва',
+                    to: 'Коледино',
+                    pallets: 6,
+                    weight: 1800,
+                    loadTime: 'сегодня 14:00-16:00',
+                    distance: '12 км'
+                },
+                {
+                    id: 2,
+                    marketplace: 'ozon',
+                    price: 2800,
+                    from: 'Подольск',
+                    to: 'Алексин',
+                    boxes: 10,
+                    weight: 180,
+                    loadTime: 'завтра 09:00-11:00',
+                    distance: '25 км'
+                },
+                {
+                    id: 3,
+                    marketplace: 'yandex',
+                    price: 4100,
+                    from: 'Москва',
+                    to: 'Подольск',
+                    pallets: 4,
+                    weight: 1200,
+                    loadTime: 'срочно • в течение часа',
+                    distance: '8 км'
+                }
+            ];
+
+            let ordersHTML = '';
+            orders.forEach(order => {
+                const badgeClass = order.marketplace;
+                const badgeText = order.marketplace === 'wb' ? 'WB' :
+                                order.marketplace === 'ozon' ? 'OZ' : 'ЯМ';
+
+                ordersHTML += `
+                    <div class="order-item">
+                        <div class="order-header">
+                            <div class="order-mp">
+                                <div class="mp-badge ${badgeClass}">${badgeText}</div>
+                                <div>
+                                    <h4>${order.from}</h4>
+                                    <small>→ ${order.to}</small>
+                                </div>
+                            </div>
+                            <div class="order-price">${formatNumber(order.price)} ₽</div>
+                        </div>
+
+                        <div class="order-details">
+                            <p>
+                                <i class="fas fa-${order.pallets ? 'pallet' : 'cube'}"></i>
+                                ${order.pallets || order.boxes} ${order.pallets ? 'палет' : 'коробок'} •
+                                ${formatNumber(order.weight)} кг
+                            </p>
+                            <p>
+                                <i class="fas fa-clock"></i>
+                                ${order.loadTime}
+                            </p>
+                            <p>
+                                <i class="fas fa-road"></i>
+                                ${order.distance}
+                            </p>
+                        </div>
+
+                        <div class="order-footer">
+                            <div class="distance-badge">
+                                <i class="fas fa-map-marker-alt"></i> ${order.distance}
+                            </div>
+                            <button class="btn-primary btn-small" onclick="acceptOrder(${order.id})">
+                                <i class="fas fa-check"></i> Взять заказ
+                            </button>
+                        </div>
+                    </div>
+                `;
+            });
+
+            ordersList.innerHTML = ordersHTML;
+        }
+
+        function acceptOrder(orderId) {
+            if (confirm(`Принять заказ #${orderId}?`)) {
+                showNotification(`Заказ #${orderId} принят!`);
+                setDriverStatus('busy');
+            }
+        }
+
+        function applyFilter(filterType) {
+            const buttons = document.querySelectorAll('.filter-btn');
+            buttons.forEach(btn => {
+                btn.classList.remove('active');
+                if (btn.textContent === filterType) {
+                    btn.classList.add('active');
+                }
+            });
+
+            showNotification(`Фильтр "${filterType}" применен`);
+            loadDriverOrders(); // В реальном приложении здесь была бы фильтрация
+        }
+
+        // 4. Вспомогательные функции
+        function formatNumber(num) {
+            return new Intl.NumberFormat('ru-RU').format(num);
+        }
+
+        function showNotification(message) {
+            // Создать простое уведомление
+            const notification = document.createElement('div');
+            notification.style.cssText = `
+                position: fixed;
+                top: 80px;
+                right: 20px;
+                background: #06d6a0;
+                color: white;
+                padding: 12px 20px;
+                border-radius: 8px;
+                box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+                z-index: 1000;
+                animation: slideIn 0.3s ease;
+            `;
+
+            notification.innerHTML = `
+                <i class="fas fa-check-circle"></i>
+                <span>${message}</span>
+            `;
+
+            document.body.appendChild(notification);
+
+            setTimeout(() => {
+                notification.style.animation = 'slideOut 0.3s ease';
+                setTimeout(() => notification.remove(), 300);
+            }, 3000);
+
+            // Добавить анимации
+            const style = document.createElement('style');
+            style.textContent = `
+                @keyframes slideIn {
+                    from { transform: translateX(100%); opacity: 0; }
+                    to { transform: translateX(0); opacity: 1; }
+                }
+                @keyframes slideOut {
+                    from { transform: translateX(0); opacity: 1; }
+                    to { transform: translateX(100%); opacity: 0; }
+                }
+            `;
+            document.head.appendChild(style);
+        }
+
+        // 5. Инициализация при загрузке
+        document.addEventListener('DOMContentLoaded', function() {
+            // Установить даты по умолчанию
+            setDefaultDates();
+
+            // Обновить прогресс
+            updateCustomerProgress();
+
+            // Инициализировать состояние водителя
+            updateDriverStatusUI();
+
+            // Загрузить заказы для водителя
+            loadDriverOrders();
+
+            // Показать приветственное сообщение
+            setTimeout(() => {
+                showNotification('Добро пожаловать в LogiQuick!');
+            }, 1000);
+        });
+    </script>
+</body>
+</html>
